@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galeyr Tours Cargo Management</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;background:#f4f6fa;color:#0a1628;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:#c9a84c;border-radius:3px;}
+:root{--navy:#0a1628;--gold:#c9a84c;--gold2:#9a7a30;--green:#00c875;--red:#ff4444;--orange:#ffb800;--blue:#3b82f6;--gray:#8892a4;--light:#f4f6fa;--white:#fff;--border:#e8ecf4;}
+.app{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--navy);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:100;}
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;}
+.topbar{background:#fff;border-bottom:1px solid var(--border);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:50;}
+.content{padding:18px 20px;}
+.sb-logo{padding:16px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:9px;}
+.sb-icon{width:34px;height:34px;background:linear-gradient(135deg,#c9a84c,#9a7a30);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#0a1628;font-size:13px;flex-shrink:0;}
+.sb-nav{padding:10px 8px;flex:1;}
+.nav-lbl{font-size:9px;font-weight:700;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:1px;padding:6px 8px 3px;}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:5px;color:rgba(255,255,255,.5);font-size:12px;cursor:pointer;transition:all .2s;margin-bottom:1px;position:relative;}
+.nav-item:hover{background:rgba(255,255,255,.05);color:rgba(255,255,255,.85);}
+.nav-item.active{background:rgba(201,168,76,.15);color:#c9a84c;}
+.nav-item.active::before{content:'';position:absolute;left:0;top:5px;bottom:5px;width:3px;background:#c9a84c;border-radius:0 2px 2px 0;}
+.nav-badge{margin-left:auto;background:#c9a84c;color:#0a1628;font-size:9px;font-weight:700;padding:1px 6px;border-radius:8px;}
+.sb-foot{padding:12px;border-top:1px solid rgba(255,255,255,.06);}
+.user-row{display:flex;align-items:center;gap:8px;padding:8px;background:rgba(255,255,255,.04);border-radius:6px;}
+.user-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#c9a84c,#9a7a30);display:flex;align-items:center;justify-content:center;color:#0a1628;font-weight:700;font-size:11px;flex-shrink:0;}
+.logout-btn{margin-left:auto;background:none;border:none;color:#ff4444;cursor:pointer;font-size:14px;padding:2px;}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
+.stat-card{background:#fff;border-radius:9px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.06);border-top:3px solid var(--gold);}
+.stat-num{font-size:28px;font-weight:900;color:var(--navy);}
+.stat-lbl{font-size:11px;color:var(--gray);margin-top:2px;}
+.card{background:#fff;border-radius:9px;box-shadow:0 1px 6px rgba(0,0,0,.06);margin-bottom:16px;overflow:hidden;}
+.card-hdr{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.card-title{font-size:13px;font-weight:800;color:var(--navy);}
+.btn{padding:6px 12px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:all .15s;}
+.btn-gold{background:#c9a84c;color:#0a1628;}.btn-gold:hover{background:#e2c97e;}
+.btn-green{background:rgba(0,200,117,.12);color:#00a861;border:1px solid rgba(0,200,117,.25);}
+.btn-red{background:rgba(255,68,68,.1);color:#cc0000;border:1px solid rgba(255,68,68,.2);}
+.btn-blue{background:rgba(59,130,246,.1);color:#1967d2;border:1px solid rgba(59,130,246,.2);}
+.btn-gray{background:#f1f3f4;color:#3c4043;border:1px solid #dadce0;}
+.btn-navy{background:#0a1628;color:#fff;}
+.btn-outline{background:transparent;color:#c9a84c;border:1.5px solid #c9a84c;}
+/* DATE GROUP */
+.date-group{margin-bottom:18px;}
+.date-group-hdr{display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(135deg,#0a1628,#1a3a6b);border-radius:8px 8px 0 0;cursor:pointer;user-select:none;}
+.date-group-hdr .dg-date{font-size:13px;font-weight:800;color:#c9a84c;letter-spacing:.5px;}
+.date-group-hdr .dg-stats{font-size:11px;color:rgba(255,255,255,.55);margin-left:auto;display:flex;gap:10px;}
+.date-group-hdr .dg-toggle{color:rgba(255,255,255,.5);font-size:12px;margin-left:8px;}
+.date-group-body{border:1px solid #e0e0e0;border-top:none;border-radius:0 0 8px 8px;overflow:hidden;}
+.tbl-wrap{overflow:auto;max-height:420px;}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px;}
+thead{position:sticky;top:0;z-index:5;}
+th{background:#112240;color:rgba(255,255,255,.75);padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;}
+td{padding:0;border-bottom:1px solid #f0f3fa;white-space:nowrap;}
+tr:nth-child(even) td{background:#fafbff;}
+tr:hover td{background:#fffdf5!important;}
+.rn{background:#f8f9fa!important;text-align:center;font-size:10px;color:#9aa0a6;font-weight:600;padding:0 8px!important;width:32px;}
+.ci{width:100%;padding:4px 8px;border:none;background:transparent;font-size:12px;color:#0a1628;outline:none;height:30px;}
+.ci:focus{background:#fffbea;outline:2px solid #c9a84c;outline-offset:-2px;}
+.cs{width:100%;padding:2px 6px;border:none;background:transparent;font-size:11px;color:#0a1628;outline:none;height:28px;}
+.ck{text-align:center;padding:4px!important;}
+.ck input{width:14px;height:14px;cursor:pointer;accent-color:#34a853;}
+.act{padding:3px 6px!important;}
+.act-inner{display:flex;gap:3px;}
+.trk{font-weight:700;color:#c9a84c;font-size:12px;letter-spacing:.8px;padding:4px 8px;display:block;}
+.dtc{font-family:monospace;font-size:10px;color:#5f6368;padding:4px 8px;display:block;}
+.cell-out{background:#e6f4ea!important;}.cell-in{background:#fff3e0!important;}
+.add-row{width:100%;padding:7px;font-size:12px;font-weight:700;color:#1967d2;background:#f8f9fa;border:none;border-top:1px solid #e0e0e0;cursor:pointer;}
+.add-row:hover{background:#e8f0fe;}
+.toolbar{background:#f1f3f4;border-bottom:1px solid #e0e0e0;padding:6px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.filter-bar{padding:7px 10px;background:#fafbff;border-bottom:1px solid #eee;display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+.filter-bar input,.filter-bar select{padding:5px 8px;border:1px solid #e0e0e0;border-radius:4px;font-size:11px;color:#0a1628;background:#fff;outline:none;}
+.badge{padding:3px 9px;border-radius:12px;font-size:10px;font-weight:700;white-space:nowrap;}
+.b-out{background:#e6f4ea;color:#137333;}.b-in{background:#fff3e0;color:#e65100;}
+.b-paid{background:#e6f4ea;color:#137333;}.b-balance{background:#fce8e6;color:#c5221f;}
+.b-partial{background:#fff3e0;color:#e65100;}.b-transit{background:rgba(201,168,76,.15);color:#9a7a30;}
+.overlay{position:fixed;inset:0;background:rgba(5,13,26,.88);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal{background:#fff;border-radius:12px;width:600px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);}
+.modal-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:1;}
+.modal-x{background:none;border:none;font-size:18px;color:var(--gray);cursor:pointer;}
+.modal-body{padding:18px;}
+.modal-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
+.fg{margin-bottom:12px;}
+.fg label{display:block;font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.fg input,.fg select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:5px;font-size:12px;color:var(--navy);outline:none;background:var(--light);}
+.fg input:focus,.fg select:focus{border-color:var(--gold);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.auth-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#040d1a,#0a1628,#0e2248);}
+.auth-box{background:#112240;border:1px solid rgba(201,168,76,.2);border-radius:13px;padding:36px 30px;width:380px;max-width:94vw;position:relative;}
+.auth-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#9a7a30,#c9a84c,#9a7a30);border-radius:13px 13px 0 0;}
+.auth-fg{margin-bottom:13px;}
+.auth-fg label{display:block;font-size:10px;font-weight:700;color:#8892a4;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.auth-fg input{width:100%;padding:10px 12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:5px;color:#fff;font-size:13px;outline:none;}
+.auth-fg input:focus{border-color:#c9a84c;}
+.toast{position:fixed;top:66px;right:18px;z-index:9999;background:#0a1628;color:#fff;padding:11px 16px;border-radius:8px;font-size:12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(0,0,0,.3);border-left:4px solid #c9a84c;max-width:320px;}
+.toast.ok{border-left-color:#00c875;}.toast.err{border-left-color:#ff4444;}.toast.info{border-left-color:#3b82f6;}
+.bar-row{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+.bar-lbl{font-size:11px;color:var(--gray);width:75px;text-align:right;flex-shrink:0;}
+.bar-track{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;}
+.bar-val{font-size:11px;font-weight:700;color:var(--navy);width:22px;}
+.doc-wrap{background:#fff;border-radius:12px;width:860px;max-width:98vw;max-height:92vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);}
+.doc-bar{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;flex-wrap:wrap;gap:8px;}
+.doc-inner{padding:20px;}
+@media(max-width:768px){.sidebar{width:0;overflow:hidden;}.main{margin-left:0;}.stats-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var CO={name:"GALEYR TOURS TRAVEL AND CARGO AGENCY",short:"GALEYR TOURS",office:"Main Office: Hargeisa, Somaliland",phone:"+252 637 229 258",email:"galeyrtourshga@gmail.com",web:"www.galeyrtours.com"};
+var _id=200;
+function uid(){return++_id;}
+function p2(v){return String(v).padStart(2,'0');}
+function nowStr(){var n=new Date();return n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate())+' '+p2(n.getHours())+':'+p2(n.getMinutes())+':'+p2(n.getSeconds());}
+function today(){return new Date().toISOString().slice(0,10);}
+function fmtDate(){return new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+function fmtDateStr(d){if(!d)return'—';try{var parts=d.split('-');return parts[2]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(parts[1])-1]+' '+parts[0];}catch(e){return d;}}
+var TYPES=["Electronics","Clothing","Food Items","Documents","Medical Supplies","Industrial Parts","Other"];
+var RATES={Electronics:12,Clothing:8,"Food Items":6,Documents:15,"Medical Supplies":10,"Industrial Parts":7,Other:9};
+var PAYS=["Paid","Balance","Partial"];
+var USERS=[{id:1,username:"admin",password:"admin123",role:"Admin",name:"System Admin"},{id:2,username:"staff1",password:"staff123",role:"Staff",name:"Mohamed Ali"}];
+function mkIn(o){return Object.assign({id:uid(),trackingNum:"GT-2025-"+String(Math.floor(Math.random()*9000)+100),customer:"",phone:"",type:"Electronics",weight:"",qty:"1",origin:"",destination:"",warehouse:"",date:today(),checkedOut:false,outDateTime:"",status:"Package In",paid:false,notes:""},o||{});}
+function mkOut(o){return Object.assign({id:uid(),date:today(),senderName:"",senderPhone:"",receiverName:"",receiverPhone:"",itemDesc:"",weight:"",ratePerKg:"",totalAmount:"",paymentStatus:"Balance",notes:""},o||{});}
+var initIn=[
+  mkIn({id:1,trackingNum:"GT-2025-001",customer:"Ahmed Hassan",phone:"+252 612 345 678",type:"Electronics",weight:"15",qty:"3",origin:"China",destination:"Hargeisa",warehouse:"Terminal A",checkedOut:true,outDateTime:"2025-08-04 08:00:00",status:"OUT",paid:false,date:"2025-08-04"}),
+  mkIn({id:2,trackingNum:"GT-2025-002",customer:"Fatima Ahmed",phone:"+252 618 765 432",type:"Clothing",weight:"8",qty:"5",origin:"UAE",destination:"Hargeisa",warehouse:"Terminal B",checkedOut:true,outDateTime:"2025-08-04 15:30:00",status:"OUT",paid:true,date:"2025-08-04"}),
+  mkIn({id:3,trackingNum:"GT-2025-003",customer:"Mohamed Ibrahim",phone:"+252 614 111 222",type:"Food Items",weight:"22",qty:"10",origin:"UK",destination:"Berbera",warehouse:"Terminal A",checkedOut:false,status:"Package In",paid:false,date:"2025-08-03"}),
+  mkIn({id:4,trackingNum:"GT-2025-004",customer:"Hodan Jama",phone:"+252 617 333 444",type:"Documents",weight:"2",qty:"1",origin:"USA",destination:"Hargeisa",warehouse:"Terminal C",checkedOut:false,status:"Package In",paid:false,date:"2025-08-03"}),
+  mkIn({id:5,trackingNum:"GT-2025-005",customer:"Ali Warsame",phone:"+252 615 000 111",type:"Electronics",weight:"10",qty:"2",origin:"China",destination:"Hargeisa",warehouse:"Terminal A",checkedOut:false,status:"Package In",paid:false,date:"2025-08-02"})
+];
+var initOut=[
+  mkOut({id:10,date:"2025-08-04",senderName:"Cawo Trading",senderPhone:"+252 612 000 111",receiverName:"Ali Hassan",receiverPhone:"+252 617 999 888",itemDesc:"Electronics - Laptops",weight:"20",ratePerKg:"12",totalAmount:"240",paymentStatus:"Paid"}),
+  mkOut({id:11,date:"2025-08-04",senderName:"Dubai Wholesale",senderPhone:"+971 50 123 4567",receiverName:"Hana Farah",receiverPhone:"+252 615 222 333",itemDesc:"Clothing & Textiles",weight:"15",ratePerKg:"8",totalAmount:"120",paymentStatus:"Balance"}),
+  mkOut({id:12,date:"2025-08-03",senderName:"Nairobi Cargo Ltd",senderPhone:"+254 700 111 222",receiverName:"Bile Aden",receiverPhone:"+252 616 444 555",itemDesc:"Food Items - Grains",weight:"50",ratePerKg:"6",totalAmount:"300",paymentStatus:"Partial"}),
+  mkOut({id:13,date:"2025-08-02",senderName:"London Exports",senderPhone:"+44 7911 123456",receiverName:"Sahra Jama",receiverPhone:"+252 617 777 888",itemDesc:"Medical Supplies",weight:"8",ratePerKg:"10",totalAmount:"80",paymentStatus:"Paid"})
+];
+var state={page:"login",user:null,nav:"overview",inRows:initIn.slice(),outRows:initOut.slice(),
+  customers:[{id:20,name:"Ahmed Hassan",phone:"+252 612 345 678",email:"ahmed@gmail.com"},{id:21,name:"Fatima Ahmed",phone:"+252 618 765 432",email:""},{id:22,name:"Mohamed Ibrahim",phone:"+252 614 111 222",email:""}],
+  employees:USERS.slice(),toast:null,docModal:null,rptModal:null,qModal:null,
+  loginErr:"",loginU:"",loginP:"",inSearch:"",inFilterType:"",inFilterStatus:"",outSearch:"",outFilterPay:"",
+  trackInput:"",trackResult:null,custSearch:"",custExp:null,
+  collapsedDates:{}
+};
+var toastTimer=null;
+function showToast(msg,type){if(toastTimer)clearTimeout(toastTimer);state.toast={msg:msg,type:type||"ok"};render();toastTimer=setTimeout(function(){state.toast=null;render();},3200);}
+function setState(obj){Object.assign(state,obj);render();}
+
+/* ── GROUP BY DATE ── */
+function groupByDate(rows){
+  var groups={};
+  rows.forEach(function(r){var d=r.date||'unknown';if(!groups[d])groups[d]=[];groups[d].push(r);});
+  return Object.keys(groups).sort(function(a,b){return b.localeCompare(a);}).map(function(d){return{date:d,rows:groups[d]};});
+}
+
+/* ══════════════════════════════════════
+   PDF / PRINT DOCUMENTS
+══════════════════════════════════════ */
+function printDoc(html){
+  var w=window.open('','_blank','width=900,height=720,scrollbars=yes');
+  if(!w){alert('Allow pop-ups to print/save PDF.');return;}
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,sans-serif;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}*{box-sizing:border-box;}@page{margin:8mm;size:A4;}</style></head><body>'+html+'</body></html>');
+  w.document.close();w.focus();setTimeout(function(){w.print();},700);
+}
+
+/* ── INVOICE ── */
+function invoiceHTML(r){
+  var kg=parseFloat(r.weight)||0,rate=RATES[r.type]||10;
+  var ship=Math.round(kg*rate),hand=Math.round(ship*.08),tax=Math.round((ship+hand)*.075),total=ship+hand+tax;
+  var inv='INV-'+r.trackingNum.replace('GT-','');
+  var isPaid=r.paid;
+  var stampColor=isPaid?'#00a861':'#cc0000';
+  var stampBg=isPaid?'#e6f4ea':'#fce8e6';
+  var stampText=isPaid?'PAID':'UNPAID';
+  var stampBorder=isPaid?'#00c875':'#ff4444';
+  return `
+<div style="width:100%;max-width:720px;margin:0 auto;font-family:Arial,sans-serif;background:#fff;">
+  <!-- HEADER -->
+  <div style="background:linear-gradient(135deg,#0a1628 0%,#1a3a6b 100%);padding:28px 32px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:-30px;right:-30px;width:160px;height:160px;border-radius:50%;background:rgba(201,168,76,.08);"></div>
+    <div style="position:absolute;bottom:-40px;left:60px;width:120px;height:120px;border-radius:50%;background:rgba(201,168,76,.05);"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="width:52px;height:52px;background:linear-gradient(135deg,#c9a84c,#9a7a30);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#0a1628;font-size:20px;flex-shrink:0;">GT</div>
+        <div>
+          <div style="font-size:16px;font-weight:900;color:#c9a84c;letter-spacing:1px;">${CO.name}</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.5);margin-top:3px;">${CO.office}</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.5);">${CO.phone} &nbsp;|&nbsp; ${CO.email}</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:38px;font-weight:900;color:#c9a84c;letter-spacing:4px;line-height:1;">INVOICE</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.55);margin-top:5px;"># ${inv}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">${fmtDate()}</div>
+      </div>
+    </div>
+  </div>
+  <!-- GOLD DIVIDER -->
+  <div style="height:3px;background:linear-gradient(90deg,#9a7a30,#c9a84c,#e2c97e,#c9a84c,#9a7a30);"></div>
+  <!-- BILL TO / INFO STRIP -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-bottom:2px solid #e8ecf4;">
+    <div style="padding:18px 20px;border-right:1px solid #e8ecf4;">
+      <div style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #c9a84c;display:inline-block;">BILL TO</div>
+      <div style="font-size:15px;font-weight:800;color:#0a1628;margin-bottom:4px;">${r.customer}</div>
+      <div style="font-size:11px;color:#555;line-height:1.8;">${r.phone||'—'}<br/>${r.destination}</div>
+    </div>
+    <div style="padding:18px 20px;border-right:1px solid #e8ecf4;">
+      <div style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #c9a84c;display:inline-block;">INVOICE DETAILS</div>
+      <div style="font-size:11px;line-height:2;">
+        <span style="color:#8892a4;">Number:</span> <strong>${inv}</strong><br/>
+        <span style="color:#8892a4;">Date:</span> <strong>${fmtDate()}</strong><br/>
+        <span style="color:#8892a4;">Tracking:</span> <strong style="color:#c9a84c;">${r.trackingNum}</strong><br/>
+        <span style="color:#8892a4;">Warehouse:</span> <strong>${r.warehouse||'—'}</strong>
+      </div>
+    </div>
+    <div style="padding:18px 20px;">
+      <div style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #c9a84c;display:inline-block;">FROM</div>
+      <div style="font-size:11px;line-height:1.9;"><strong>${CO.short}</strong><br/>${CO.office}<br/>${CO.phone}<br/>${CO.email}</div>
+    </div>
+  </div>
+  <!-- TABLE -->
+  <div style="padding:20px;">
+    <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+      <thead>
+        <tr style="background:linear-gradient(135deg,#0a1628,#1a3a6b);">
+          <th style="color:#c9a84c;padding:10px 12px;font-size:10px;text-align:left;text-transform:uppercase;letter-spacing:.8px;">Description</th>
+          <th style="color:#c9a84c;padding:10px 12px;font-size:10px;text-align:left;text-transform:uppercase;letter-spacing:.8px;">Details</th>
+          <th style="color:#c9a84c;padding:10px 12px;font-size:10px;text-align:right;text-transform:uppercase;letter-spacing:.8px;">Rate/kg</th>
+          <th style="color:#c9a84c;padding:10px 12px;font-size:10px;text-align:right;text-transform:uppercase;letter-spacing:.8px;">Weight</th>
+          <th style="color:#c9a84c;padding:10px 12px;font-size:10px;text-align:right;text-transform:uppercase;letter-spacing:.8px;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background:#fff;">
+          <td style="padding:12px;border-bottom:1px solid #eee;">
+            <strong style="font-size:13px;">Cargo Shipping Service</strong>
+            <div style="font-size:10px;color:#888;margin-top:2px;">${r.type} &nbsp;·&nbsp; ${r.origin||'—'} &rarr; ${r.destination}</div>
+          </td>
+          <td style="padding:12px;border-bottom:1px solid #eee;font-size:11px;color:#555;">Qty: ${r.qty||1} pcs<br/>Warehouse: ${r.warehouse||'—'}</td>
+          <td style="padding:12px;border-bottom:1px solid #eee;text-align:right;font-size:13px;">$${rate}</td>
+          <td style="padding:12px;border-bottom:1px solid #eee;text-align:right;font-size:13px;">${kg} kg</td>
+          <td style="padding:12px;border-bottom:1px solid #eee;text-align:right;font-size:14px;font-weight:800;color:#0a1628;">$${ship}</td>
+        </tr>
+        <tr style="background:#fafafa;">
+          <td style="padding:10px 12px;border-bottom:1px solid #eee;" colspan="2">Handling & Warehousing Fee</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #eee;font-size:10px;color:#888;text-align:right;" colspan="2">8% of shipping</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #eee;text-align:right;font-weight:700;">$${hand}</td>
+        </tr>
+      </tbody>
+    </table>
+    <!-- TOTALS + STAMP -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;">
+      <!-- Notes -->
+      <div style="flex:1;background:#fffbea;border:1px solid #e2c97e;border-left:4px solid #c9a84c;border-radius:6px;padding:12px 14px;font-size:11px;color:#666;line-height:1.9;">
+        <strong style="color:#0a1628;">Payment Instructions:</strong><br/>
+        Bank Transfer &nbsp;|&nbsp; Cash &nbsp;|&nbsp; Mobile Money<br/>
+        📞 ${CO.phone}<br/>
+        ✉️ ${CO.email}
+        ${r.notes?'<br/>📦 Note: '+r.notes:''}
+      </div>
+      <!-- Totals box -->
+      <div style="min-width:220px;">
+        <div style="border:1px solid #eee;border-radius:8px;overflow:hidden;">
+          <div style="display:flex;justify-content:space-between;padding:8px 14px;background:#f9fafd;border-bottom:1px solid #eee;font-size:12px;"><span style="color:#888;">Subtotal</span><span>$${ship+hand}</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 14px;background:#f9fafd;border-bottom:1px solid #eee;font-size:12px;"><span style="color:#888;">Tax (7.5%)</span><span>$${tax}</span></div>
+          <div style="display:flex;justify-content:space-between;padding:12px 14px;background:linear-gradient(135deg,#0a1628,#1a3a6b);font-size:16px;font-weight:900;"><span style="color:rgba(255,255,255,.7);">TOTAL DUE</span><span style="color:#c9a84c;">$${total}</span></div>
+        </div>
+      </div>
+    </div>
+    <!-- SIGNATURE + STAMP ROW -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:28px;padding-top:20px;border-top:2px dashed #e8ecf4;">
+      <div style="text-align:center;">
+        <div style="width:130px;border-top:2px solid #0a1628;margin-bottom:5px;"></div>
+        <div style="font-size:10px;color:#888;">Authorised Signature</div>
+        <div style="font-size:9px;color:#aaa;margin-top:2px;">${CO.short}</div>
+      </div>
+      <!-- STAMP -->
+      <div style="position:relative;width:110px;height:110px;display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:0;border-radius:50%;border:4px solid ${stampBorder};background:${stampBg};opacity:.25;"></div>
+        <div style="position:absolute;inset:5px;border-radius:50%;border:2px dashed ${stampBorder};"></div>
+        <div style="text-align:center;transform:rotate(-15deg);position:relative;">
+          <div style="font-size:20px;font-weight:900;color:${stampColor};letter-spacing:2px;">${stampText}</div>
+          <div style="font-size:8px;font-weight:700;color:${stampColor};letter-spacing:1px;margin-top:1px;">GALEYR TOURS</div>
+          <div style="font-size:7px;color:${stampColor};margin-top:1px;">${fmtDate()}</div>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:11px;color:#888;margin-bottom:6px;">Received By</div>
+        <div style="width:130px;border-top:2px solid #0a1628;margin-bottom:5px;"></div>
+        <div style="font-size:10px;color:#888;">Customer Signature</div>
+      </div>
+    </div>
+  </div>
+  <!-- FOOTER -->
+  <div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);padding:12px 28px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:10px;color:rgba(255,255,255,.45);">Thank you for choosing ${CO.name}</span>
+    <span style="font-size:10px;color:#c9a84c;">${CO.web}</span>
+  </div>
+</div>`;
+}
+
+/* ── INCOMING RECEIPT ── */
+function inReceiptHTML(r){
+  var kg=parseFloat(r.weight)||0,rate=RATES[r.type]||10;
+  var ship=Math.round(kg*rate),hand=Math.round(ship*.08),tax=Math.round((ship+hand)*.075),total=ship+hand+tax;
+  var isPaid=r.paid;
+  var stampColor=isPaid?'#00a861':'#cc0000';
+  var stampBg=isPaid?'#e6f4ea':'#fce8e6';
+  var stampText=isPaid?'PAID':'UNPAID';
+  var stampBorder=isPaid?'#00c875':'#ff4444';
+  return `
+<div style="width:100%;max-width:440px;margin:0 auto;font-family:Arial,sans-serif;background:#fff;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;">
+  <!-- HEADER -->
+  <div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);padding:18px 22px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:-20px;right:-20px;width:90px;height:90px;border-radius:50%;background:rgba(201,168,76,.1);"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;position:relative;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:38px;height:38px;background:linear-gradient(135deg,#c9a84c,#9a7a30);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#0a1628;font-size:14px;">GT</div>
+        <div><div style="font-size:13px;font-weight:900;color:#c9a84c;">${CO.short}</div><div style="font-size:9px;color:rgba(255,255,255,.45);">Travel & Cargo Agency</div></div>
+      </div>
+      <div style="text-align:right;"><div style="font-size:22px;font-weight:900;color:#c9a84c;letter-spacing:2px;">RECEIPT</div><div style="font-size:9px;color:rgba(255,255,255,.45);">${fmtDate()}</div></div>
+    </div>
+  </div>
+  <div style="height:3px;background:linear-gradient(90deg,#9a7a30,#c9a84c,#e2c97e,#c9a84c,#9a7a30);"></div>
+  <!-- TRACKING BANNER -->
+  <div style="background:#0a1628;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <div style="font-size:9px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.8px;">Tracking Number</div>
+      <div style="font-size:18px;font-weight:900;color:#c9a84c;letter-spacing:2px;">${r.trackingNum}</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:9px;color:rgba(255,255,255,.4);margin-bottom:3px;">Status</div>
+      <div style="padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;background:${r.status==='OUT'?'rgba(0,200,117,.2)':'rgba(255,184,0,.2)'};color:${r.status==='OUT'?'#00c875':'#ffb800'};border:1px solid ${r.status==='OUT'?'rgba(0,200,117,.4)':'rgba(255,184,0,.4)'};">${r.status}</div>
+    </div>
+  </div>
+  <!-- DETAILS -->
+  <div style="padding:16px 18px;">
+    <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
+      <tr><td style="padding:7px 10px;background:#f9fafd;border:1px solid #eee;width:50%;"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Customer</span><strong>${r.customer}</strong></td>
+      <td style="padding:7px 10px;background:#f9fafd;border:1px solid #eee;"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Phone</span><strong>${r.phone||'—'}</strong></td></tr>
+      <tr><td style="padding:7px 10px;border:1px solid #eee;"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Cargo Type</span><strong>${r.type}</strong></td>
+      <td style="padding:7px 10px;border:1px solid #eee;"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Weight</span><strong>${kg} kg &nbsp;·&nbsp; ${r.qty||1} pcs</strong></td></tr>
+      <tr><td style="padding:7px 10px;background:#f9fafd;border:1px solid #eee;" colspan="2"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Route</span><strong>${r.origin||'—'} &nbsp;→&nbsp; ${r.destination}</strong></td></tr>
+      <tr><td style="padding:7px 10px;border:1px solid #eee;" colspan="2"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Date & Time Out</span><strong style="font-family:monospace;">${r.outDateTime||'Not yet dispatched'}</strong></td></tr>
+    </table>
+    <!-- AMOUNT BOX -->
+    <div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);border-radius:9px;padding:14px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+      <div><div style="font-size:9px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;">Total Amount</div>
+      <div style="font-size:34px;font-weight:900;color:#c9a84c;line-height:1;">$${total}</div></div>
+      <div style="text-align:right;font-size:10px;color:rgba(255,255,255,.5);line-height:2;">
+        <div>Shipping: <strong style="color:#fff;">$${ship}</strong></div>
+        <div>Handling: <strong style="color:#fff;">$${hand}</strong></div>
+        <div>Tax (7.5%): <strong style="color:#fff;">$${tax}</strong></div>
+      </div>
+    </div>
+    <!-- PAYMENT STAMP -->
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+      <div style="flex:1;border:2px solid ${stampBorder};border-radius:8px;background:${stampBg};padding:11px;text-align:center;">
+        <div style="font-size:18px;font-weight:900;color:${stampColor};letter-spacing:2px;">${stampText}</div>
+        <div style="font-size:9px;color:${stampColor};margin-top:2px;">${isPaid?'Payment Received — Thank You':'Balance Due — Please Settle'}</div>
+      </div>
+      <div style="width:80px;height:80px;position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div style="position:absolute;inset:0;border-radius:50%;border:3px solid ${stampBorder};background:${stampBg};opacity:.3;"></div>
+        <div style="position:absolute;inset:5px;border-radius:50%;border:1px dashed ${stampBorder};"></div>
+        <div style="text-align:center;transform:rotate(-15deg);">
+          <div style="font-size:13px;font-weight:900;color:${stampColor};">${stampText}</div>
+          <div style="font-size:7px;color:${stampColor};">GALEYR</div>
+        </div>
+      </div>
+    </div>
+    ${r.notes?'<div style="background:#fffbea;border:1px solid #e2c97e;border-radius:6px;padding:8px 11px;font-size:10px;color:#666;margin-bottom:10px;">📝 Note: '+r.notes+'</div>':''}
+    <!-- SIGNATURE -->
+    <div style="display:flex;justify-content:space-between;padding-top:12px;border-top:1px dashed #e0e0e0;">
+      <div style="text-align:center;"><div style="width:100px;border-top:1px solid #0a1628;margin-bottom:3px;"></div><div style="font-size:9px;color:#888;">Staff Signature</div></div>
+      <div style="text-align:center;"><div style="width:100px;border-top:1px solid #0a1628;margin-bottom:3px;"></div><div style="font-size:9px;color:#888;">Customer Signature</div></div>
+    </div>
+  </div>
+  <div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);padding:9px 18px;text-align:center;">
+    <div style="font-size:10px;color:rgba(255,255,255,.45);">${CO.name}</div>
+    <div style="font-size:9px;color:#c9a84c;margin-top:1px;">${CO.phone} &nbsp;|&nbsp; ${CO.email}</div>
+  </div>
+</div>`;
+}
+
+/* ── OUTGOING RECEIPT ── */
+function outReceiptHTML(r){
+  var total=parseFloat(r.totalAmount)||Math.round((parseFloat(r.weight)||0)*(parseFloat(r.ratePerKg)||0));
+  var isPaid=r.paymentStatus==='Paid';
+  var isPartial=r.paymentStatus==='Partial';
+  var stampColor=isPaid?'#00a861':isPartial?'#b45309':'#cc0000';
+  var stampBg=isPaid?'#e6f4ea':isPartial?'#fef3c7':'#fce8e6';
+  var stampText=r.paymentStatus.toUpperCase();
+  var stampBorder=isPaid?'#00c875':isPartial?'#ffb800':'#ff4444';
+  return `
+<div style="width:100%;max-width:440px;margin:0 auto;font-family:Arial,sans-serif;background:#fff;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;">
+  <div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);padding:18px 22px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:-20px;right:-20px;width:90px;height:90px;border-radius:50%;background:rgba(201,168,76,.1);"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;position:relative;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:38px;height:38px;background:linear-gradient(135deg,#c9a84c,#9a7a30);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#0a1628;font-size:14px;">GT</div>
+        <div><div style="font-size:13px;font-weight:900;color:#c9a84c;">${CO.short}</div><div style="font-size:9px;color:rgba(255,255,255,.45);">Outgoing Cargo Receipt</div></div>
+      </div>
+      <div style="text-align:right;"><div style="font-size:22px;font-weight:900;color:#c9a84c;letter-spacing:2px;">RECEIPT</div><div style="font-size:9px;color:rgba(255,255,255,.45);">${r.date} &nbsp;|&nbsp; ${fmtDate()}</div></div>
+    </div>
+  </div>
+  <div style="height:3px;background:linear-gradient(90deg,#9a7a30,#c9a84c,#e2c97e,#c9a84c,#9a7a30);"></div>
+  <div style="padding:16px 18px;">
+    <!-- PARTIES -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #eee;border-radius:8px;overflow:hidden;margin-bottom:14px;font-size:11px;">
+      <div style="padding:12px 13px;background:#f9fafd;border-right:1px solid #eee;">
+        <div style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;padding-bottom:4px;border-bottom:2px solid #c9a84c;display:inline-block;">SENDER</div>
+        <div style="font-size:13px;font-weight:800;color:#0a1628;margin-bottom:3px;">${r.senderName}</div>
+        <div style="color:#555;">${r.senderPhone||'—'}</div>
+      </div>
+      <div style="padding:12px 13px;">
+        <div style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;padding-bottom:4px;border-bottom:2px solid #c9a84c;display:inline-block;">RECEIVER</div>
+        <div style="font-size:13px;font-weight:800;color:#0a1628;margin-bottom:3px;">${r.receiverName}</div>
+        <div style="color:#555;">${r.receiverPhone||'—'}</div>
+      </div>
+    </div>
+    <!-- ITEM DETAILS -->
+    <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
+      <tr><td style="padding:7px 10px;background:#f9fafd;border:1px solid #eee;" colspan="2"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Item Description</span><strong>${r.itemDesc}</strong></td></tr>
+      <tr><td style="padding:7px 10px;border:1px solid #eee;width:50%;"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Weight</span><strong>${r.weight||'—'} kg</strong></td>
+      <td style="padding:7px 10px;border:1px solid #eee;"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Rate per kg</span><strong>$${r.ratePerKg||'—'}</strong></td></tr>
+      <tr><td style="padding:7px 10px;background:#f9fafd;border:1px solid #eee;"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Shipping Date</span><strong>${r.date}</strong></td>
+      <td style="padding:7px 10px;background:#f9fafd;border:1px solid #eee;"><span style="font-size:8px;font-weight:700;color:#8892a4;text-transform:uppercase;display:block;margin-bottom:2px;">Calculation</span><strong>${r.weight||'—'}kg × $${r.ratePerKg||'—'}</strong></td></tr>
+    </table>
+    <!-- AMOUNT BOX -->
+    <div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);border-radius:9px;padding:14px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+      <div><div style="font-size:9px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;">Total Amount</div>
+      <div style="font-size:34px;font-weight:900;color:#c9a84c;line-height:1;">$${total}</div></div>
+      <div style="text-align:right;">
+        <div style="background:${stampBorder};color:#fff;border-radius:5px;padding:5px 14px;font-size:13px;font-weight:700;">${r.paymentStatus}</div>
+      </div>
+    </div>
+    <!-- PAYMENT STAMP -->
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+      <div style="flex:1;border:2px solid ${stampBorder};border-radius:8px;background:${stampBg};padding:11px;text-align:center;">
+        <div style="font-size:18px;font-weight:900;color:${stampColor};letter-spacing:2px;">${stampText}</div>
+        <div style="font-size:9px;color:${stampColor};margin-top:2px;">${isPaid?'Payment Received — Thank You':isPartial?'Partial Payment — Balance Due':'Payment Pending — Please Settle'}</div>
+      </div>
+      <div style="width:80px;height:80px;position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div style="position:absolute;inset:0;border-radius:50%;border:3px solid ${stampBorder};background:${stampBg};opacity:.3;"></div>
+        <div style="position:absolute;inset:5px;border-radius:50%;border:1px dashed ${stampBorder};"></div>
+        <div style="text-align:center;transform:rotate(-15deg);">
+          <div style="font-size:11px;font-weight:900;color:${stampColor};">${stampText}</div>
+          <div style="font-size:7px;color:${stampColor};">GALEYR</div>
+        </div>
+      </div>
+    </div>
+    ${r.notes?'<div style="background:#fffbea;border:1px solid #e2c97e;border-radius:6px;padding:8px 11px;font-size:10px;color:#666;margin-bottom:10px;">📝 Note: '+r.notes+'</div>':''}
+    <div style="display:flex;justify-content:space-between;padding-top:12px;border-top:1px dashed #e0e0e0;">
+      <div style="text-align:center;"><div style="width:100px;border-top:1px solid #0a1628;margin-bottom:3px;"></div><div style="font-size:9px;color:#888;">Staff Signature</div></div>
+      <div style="text-align:center;"><div style="width:100px;border-top:1px solid #0a1628;margin-bottom:3px;"></div><div style="font-size:9px;color:#888;">Sender Signature</div></div>
+    </div>
+  </div>
+  <div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);padding:9px 18px;text-align:center;">
+    <div style="font-size:10px;color:rgba(255,255,255,.45);">${CO.name}</div>
+    <div style="font-size:9px;color:#c9a84c;margin-top:1px;">${CO.phone} &nbsp;|&nbsp; ${CO.email}</div>
+  </div>
+</div>`;
+}
+
+/* ── REPORT HTML ── */
+function reportHTML(rows,period,isOut){
+  var title=(isOut?'Outgoing':'Incoming')+' Cargo Report';
+  var perLabel={daily:'Daily',weekly:'Weekly',monthly:'Monthly',all:'Full'}[period]||'';
+  var totalRev=isOut?rows.reduce(function(s,r){return s+(parseFloat(r.totalAmount)||0);},0):0;
+  var hdrs=isOut?['#','Date','Sender','Phone','Receiver','Phone','Item','Weight','Rate','Total','Payment']:['#','Tracking','Customer','Phone','Type','Weight','Qty','Origin','Destination','Status','Date Out','Paid'];
+  var tbody=rows.map(function(r,i){
+    var cells=isOut?[i+1,r.date,r.senderName,r.senderPhone,r.receiverName,r.receiverPhone,r.itemDesc,(r.weight||'—')+'kg','$'+(r.ratePerKg||'—'),'$'+(r.totalAmount||'—'),r.paymentStatus]:[i+1,r.trackingNum,r.customer,r.phone,r.type,(r.weight||'—')+'kg',r.qty||1,r.origin||'—',r.destination,r.status,r.outDateTime||'—',r.paid?'Paid':'Unpaid'];
+    return '<tr style="background:'+(i%2===0?'#fff':'#f9fafd')+'">'+cells.map(function(c,ci){return '<td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:10px;'+(ci===1&&!isOut?'font-weight:700;color:#c9a84c;':'')+'">'+c+'</td>';}).join('')+'</tr>';
+  }).join('');
+  return '<div style="font-family:Arial,sans-serif;color:#1a1a2e;"><div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);padding:22px 28px;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;"><div style="display:flex;align-items:center;gap:13px;"><div style="width:44px;height:44px;background:linear-gradient(135deg,#c9a84c,#9a7a30);border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#0a1628;font-size:16px;">GT</div><div><div style="font-size:14px;font-weight:900;color:#c9a84c;">'+CO.name+'</div><div style="font-size:10px;color:rgba(255,255,255,.45);">'+CO.office+' | '+CO.phone+'</div></div></div><div style="text-align:right;"><div style="font-size:20px;font-weight:900;color:#c9a84c;">'+perLabel+' '+title+'</div><div style="font-size:10px;color:rgba(255,255,255,.45);">Generated: '+fmtDate()+'</div></div></div>'+
+  '<div style="height:3px;background:linear-gradient(90deg,#9a7a30,#c9a84c,#e2c97e,#c9a84c,#9a7a30);"></div>'+
+  '<div style="padding:18px 28px;background:#fff;"><div style="display:flex;gap:10px;margin-bottom:16px;">'+
+  (isOut?[['Total',rows.length],['Revenue','$'+totalRev],['Paid',rows.filter(function(r){return r.paymentStatus==='Paid';}).length],['Balance',rows.filter(function(r){return r.paymentStatus==='Balance';}).length]]:[['Total',rows.length],['OUT',rows.filter(function(r){return r.status==='OUT';}).length],['Package In',rows.filter(function(r){return r.status==='Package In';}).length],['Paid',rows.filter(function(r){return r.paid;}).length]]).map(function(x){return '<div style="flex:1;background:#f4f6fa;border:1px solid #e8ecf4;border-radius:7px;padding:10px;text-align:center;"><div style="font-size:20px;font-weight:900;color:#0a1628;">'+x[1]+'</div><div style="font-size:9px;color:#8892a4;text-transform:uppercase;">'+x[0]+'</div></div>';}).join('')+
+  '</div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#0a1628;">'+hdrs.map(function(h){return '<th style="color:#c9a84c;padding:8px;font-size:9px;text-transform:uppercase;text-align:left;">'+h+'</th>';}).join('')+'</tr></thead><tbody>'+tbody+'</tbody></table>'+
+  (isOut?'<div style="text-align:right;margin-top:12px;font-size:14px;font-weight:900;">Total Revenue: <span style="color:#c9a84c;font-size:18px;">$'+totalRev+'</span></div>':'')+
+  '<div style="margin-top:16px;display:flex;justify-content:space-between;padding-top:10px;border-top:2px dashed #eee;font-size:10px;color:#5f6368;"><span>'+CO.name+' | '+CO.email+'</span><div><div style="width:100px;border-top:2px solid #0a1628;margin-bottom:3px;"></div><span>Authorised Signature</span></div></div>'+
+  '</div><div style="background:linear-gradient(135deg,#0a1628,#1a3a6b);padding:8px 28px;display:flex;justify-content:space-between;border-radius:0 0 12px 12px;font-size:9px;"><span style="color:rgba(255,255,255,.4);">Confidential - '+CO.name+'</span><span style="color:#c9a84c;">'+CO.web+'</span></div></div>';
+}
+
+/* ══════════════════════════════════
+   DOM HELPERS
+══════════════════════════════════ */
+function el(tag,attrs,children){
+  var e=document.createElement(tag);
+  if(attrs)Object.keys(attrs).forEach(function(k){
+    if(k==='className')e.className=attrs[k];
+    else if(k==='style'&&typeof attrs[k]==='object')Object.assign(e.style,attrs[k]);
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2).toLowerCase(),attrs[k]);
+    else e.setAttribute(k,attrs[k]);
+  });
+  if(children)(Array.isArray(children)?children:[children]).forEach(function(c){if(c!=null&&c!==false)e.appendChild(typeof c==='string'||typeof c==='number'?document.createTextNode(String(c)):c);});
+  return e;
+}
+function div(cls,ch,attrs){return el('div',Object.assign({className:cls||''},attrs||{}),ch);}
+function span(cls,txt){return el('span',{className:cls||''},txt);}
+function btn(cls,txt,onClick){return el('button',{className:'btn '+cls,onClick:onClick},txt);}
+function inp(val,onChange,ph,type){var i=el('input',{className:'ci',placeholder:ph||'',type:type||'text',value:val||''});i.addEventListener('input',function(e){onChange(e.target.value);});return i;}
+function sel(val,opts,onChange){var s=el('select',{className:'cs'});opts.forEach(function(o){var op=el('option',{value:o},o);if(o===val)op.selected=true;s.appendChild(op);});s.addEventListener('change',function(e){onChange(e.target.value);});return s;}
+function sbadge(s){var m={'OUT':'b-out','Package In':'b-in','Paid':'b-paid','Balance':'b-balance','Partial':'b-partial'};var b=span('badge '+(m[s]||'b-in'),s);return b;}
+
+/* ══════════════════════════════════
+   AUTH
+══════════════════════════════════ */
+function renderLogin(){
+  var page=div('auth-page');
+  var box=div('auth-box');
+  box.innerHTML='<div style="text-align:center;margin-bottom:20px;"><div style="font-size:36px;">✈️</div><h2 style="font-size:20px;font-weight:900;color:#fff;letter-spacing:1px;margin-top:6px;">STAFF LOGIN</h2><p style="font-size:10px;color:#8892a4;letter-spacing:.8px;text-transform:uppercase;margin-top:4px;">'+CO.short+' — Cargo Management</p></div>';
+  var uFg=div('auth-fg',[el('label',{},'Username')]);
+  var uI=el('input',{placeholder:'Username',value:state.loginU||''});uI.addEventListener('input',function(e){state.loginU=e.target.value;});
+  uFg.appendChild(uI);box.appendChild(uFg);
+  var pFg=div('auth-fg',[el('label',{},'Password')]);
+  var pI=el('input',{type:'password',placeholder:'Password',value:state.loginP||''});pI.addEventListener('input',function(e){state.loginP=e.target.value;});
+  pFg.appendChild(pI);box.appendChild(pFg);
+  if(state.loginErr){var err=div('');err.innerHTML='<p style="color:#ff4444;font-size:12px;text-align:center;margin-bottom:9px;">'+state.loginErr+'</p>';box.appendChild(err);}
+  var lb=el('button',{style:{width:'100%',padding:'11px',background:'linear-gradient(135deg,#c9a84c,#9a7a30)',color:'#0a1628',fontWeight:'700',fontSize:'13px',borderRadius:'5px',border:'none',cursor:'pointer'}},'LOGIN TO DASHBOARD');
+  lb.addEventListener('click',function(){var u=USERS.find(function(x){return x.username===state.loginU&&x.password===state.loginP;});if(u){state.user=u;state.page='dash';state.loginErr='';render();}else{state.loginErr='Invalid credentials.';render();}});
+  pI.addEventListener('keydown',function(e){if(e.key==='Enter')lb.click();});
+  box.appendChild(lb);
+  var hint=div('');hint.innerHTML='<p style="text-align:center;font-size:11px;color:#8892a4;margin-top:10px;">admin / admin123 &nbsp;|&nbsp; staff1 / staff123</p>';
+  box.appendChild(hint);page.appendChild(box);return page;
+}
+
+/* ══════════════════════════════════
+   SIDEBAR + TOPBAR
+══════════════════════════════════ */
+function renderSidebar(){
+  var sb=div('sidebar');
+  sb.innerHTML='<div class="sb-logo"><div class="sb-icon">GT</div><div><strong style="display:block;font-size:12px;font-weight:800;color:#c9a84c;letter-spacing:.5px;">GALEYR CMS</strong><span style="font-size:9px;color:#8892a4;">Cargo Management</span></div></div>';
+  var nav=div('sb-nav');
+  var secs=[{l:'Main',items:[{id:'overview',ico:'📊',label:'Dashboard'},{id:'incoming',ico:'📥',label:'Incoming Cargo',badge:state.inRows.filter(function(r){return r.status==='Package In';}).length},{id:'outgoing',ico:'📤',label:'Outgoing Cargo',badge:state.outRows.filter(function(r){return r.paymentStatus==='Balance';}).length}]},{l:'Tools',items:[{id:'track',ico:'🔍',label:'Track Cargo'},{id:'customers',ico:'👥',label:'Customers'},{id:'reports',ico:'📈',label:'Reports & PDFs'}]}];
+  if(state.user&&state.user.role==='Admin')secs.push({l:'Admin',items:[{id:'employees',ico:'👤',label:'Employees'},{id:'logs',ico:'📋',label:'Logs'}]});
+  secs.forEach(function(sec){
+    var lbl=div('nav-lbl',sec.l);nav.appendChild(lbl);
+    sec.items.forEach(function(it){
+      var item=div('nav-item'+(state.nav===it.id?' active':''));
+      item.innerHTML='<span style="font-size:13px;width:18px;text-align:center;">'+it.ico+'</span><span>'+it.label+'</span>';
+      if(it.badge>0)item.appendChild(span('nav-badge',String(it.badge)));
+      item.addEventListener('click',function(){state.nav=it.id;render();});
+      nav.appendChild(item);
+    });
+  });
+  sb.appendChild(nav);
+  var foot=div('sb-foot');
+  var ur=div('user-row');
+  ur.innerHTML='<div class="user-av">'+(state.user?state.user.name[0]:'?')+'</div><div><div style="font-size:11px;color:#fff;font-weight:600;">'+(state.user?state.user.name:'')+'</div><div style="font-size:9px;color:#8892a4;">'+(state.user?state.user.role:'')+'</div></div>';
+  var lb=el('button',{className:'logout-btn'},'⏏');lb.addEventListener('click',function(){state.user=null;state.page='login';render();});
+  ur.appendChild(lb);foot.appendChild(ur);sb.appendChild(foot);return sb;
+}
+function renderTopbar(){
+  var titles={overview:'Dashboard Overview',incoming:'📥 Incoming Cargo — Received Register',outgoing:'📤 Outgoing Cargo — Shipping Record',track:'🔍 Cargo Tracking',customers:'👥 Customer Database',reports:'📊 Reports & PDFs',employees:'👤 Employee Management',logs:'📋 Activity Logs'};
+  var tb=div('topbar');
+  var t=div('');t.style.cssText='font-size:16px;font-weight:800;color:#0a1628;';t.textContent=titles[state.nav]||state.nav;
+  var r=div('');r.style.cssText='display:flex;align-items:center;gap:10px;';
+  r.innerHTML='<span style="font-size:12px;color:#8892a4;">Welcome, <strong>'+(state.user?state.user.name:'')+'</strong></span><span style="background:rgba(201,168,76,.14);color:#c9a84c;padding:2px 9px;border-radius:8px;font-size:10px;font-weight:700;">'+(state.user?state.user.role:'')+'</span>';
+  tb.appendChild(t);tb.appendChild(r);return tb;
+}
+
+/* ══════════════════════════════════
+   OVERVIEW
+══════════════════════════════════ */
+function renderOverview(){
+  var c=div('content');
+  var totalRev=state.outRows.reduce(function(s,r){return s+(parseFloat(r.totalAmount)||0);},0);
+  var sg=div('stats-grid');
+  [{l:'Incoming Records',v:state.inRows.length,c:'var(--gold)'},{l:'Package In',v:state.inRows.filter(function(r){return r.status==='Package In';}).length,c:'var(--orange)'},{l:'OUT / Delivered',v:state.inRows.filter(function(r){return r.status==='OUT';}).length,c:'var(--green)'},{l:'Outgoing Records',v:state.outRows.length,c:'var(--blue)'}].forEach(function(x){
+    var sc=div('stat-card');sc.style.borderTopColor=x.c;
+    sc.innerHTML='<div class="stat-num">'+x.v+'</div><div class="stat-lbl">'+x.l+'</div>';sg.appendChild(sc);
+  });
+  c.appendChild(sg);
+  var row=div('');row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;';
+  var qa=div('card');qa.innerHTML='<div class="card-hdr"><span class="card-title">⚡ Quick Actions</span></div>';
+  var qab=div('');qab.style.cssText='padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px;';
+  [['📥 Incoming','incoming'],['📤 Outgoing','outgoing'],['🔍 Track','track'],['📊 Reports','reports']].forEach(function(x){var b=btn('btn-gold',x[0],function(){state.nav=x[1];render();});b.style.cssText='padding:10px;justify-content:center;border-radius:7px;';qab.appendChild(b);});
+  qa.appendChild(qab);
+  var ci=div('card');ci.innerHTML='<div class="card-hdr"><span class="card-title">🏢 Company Info</span></div><div style="padding:13px;font-size:12px;line-height:2.1;">🏢 <strong>'+CO.name+'</strong><br>📍 '+CO.office+'<br>📞 '+CO.phone+'<br>📧 '+CO.email+'<br>🌐 '+CO.web+'</div>';
+  row.appendChild(qa);row.appendChild(ci);c.appendChild(row);
+  // Recent
+  var rt=div('card');
+  var rth=div('card-hdr');rth.innerHTML='<span class="card-title">Recent Incoming Cargo</span>';
+  rth.appendChild(btn('btn-outline','View All →',function(){state.nav='incoming';render();}));
+  rt.appendChild(rth);
+  var tw=div('tbl-wrap');
+  var tbl=el('table');tbl.innerHTML='<thead><tr><th>#</th><th>Tracking #</th><th>Customer</th><th>Type</th><th>Destination</th><th>Status</th><th>Paid</th></tr></thead>';
+  var tb=el('tbody');
+  state.inRows.slice(0,5).forEach(function(r,i){var tr=el('tr');tr.innerHTML='<td class="rn">'+(i+1)+'</td><td><span class="trk">'+r.trackingNum+'</span></td><td style="padding:8px 10px;">'+r.customer+'</td><td style="padding:8px 10px;">'+r.type+'</td><td style="padding:8px 10px;">'+r.destination+'</td><td style="padding:8px 10px;"></td><td style="padding:8px 10px;font-weight:700;color:'+(r.paid?'var(--green)':'var(--red)')+';">'+(r.paid?'✓ Paid':'✗ Unpaid')+'</td>';tr.querySelector('td:nth-child(6)').appendChild(sbadge(r.status));tb.appendChild(tr);});
+  tbl.appendChild(tb);tw.appendChild(tbl);rt.appendChild(tw);c.appendChild(rt);return c;
+}
+
+/* ══════════════════════════════════
+   INCOMING — DATE GROUPED
+══════════════════════════════════ */
+function renderIncoming(){
+  var c=div('content');
+  var topCard=div('card');
+  var hdr=div('card-hdr');hdr.innerHTML='<span class="card-title">📥 INCOMING CARGO — RECEIVED REGISTER</span>';
+  var btns=div('');btns.style.cssText='display:flex;gap:7px;flex-wrap:wrap;';
+  btns.appendChild(btn('btn-gold','+ Add Row',function(){
+    var newRow=mkIn();
+    state.inRows.unshift(newRow);
+    showToast('New row added','ok');render();
+  }));
+  btns.appendChild(btn('btn-outline','📊 Export PDF',function(){state.rptModal={rows:state.inRows,period:'all',isOut:false};render();}));
+  hdr.appendChild(btns);topCard.appendChild(hdr);
+  // Filters
+  var fb=div('filter-bar');
+  var si=el('input',{placeholder:'🔍 Search…',value:state.inSearch||''});si.style.width='200px';si.addEventListener('input',function(e){state.inSearch=e.target.value;render();});
+  var st=el('select');['All Types'].concat(TYPES).forEach(function(t){var o=el('option',{value:t==='All Types'?'':t},t);if((state.inFilterType||'')===(t==='All Types'?'':t))o.selected=true;st.appendChild(o);});st.addEventListener('change',function(e){state.inFilterType=e.target.value;render();});
+  var ss=el('select');['All Status','Package In','OUT'].forEach(function(t){var o=el('option',{value:t==='All Status'?'':t},t);if((state.inFilterStatus||'')===(t==='All Status'?'':t))o.selected=true;ss.appendChild(o);});ss.addEventListener('change',function(e){state.inFilterStatus=e.target.value;render();});
+  fb.appendChild(si);fb.appendChild(st);fb.appendChild(ss);
+  if(state.inSearch||state.inFilterType||state.inFilterStatus){fb.appendChild(btn('btn-gray','✕ Clear',function(){state.inSearch='';state.inFilterType='';state.inFilterStatus='';render();}));}
+  topCard.appendChild(fb);c.appendChild(topCard);
+
+  // Filter rows
+  var filtered=state.inRows.filter(function(r){
+    var q=(state.inSearch||'').toLowerCase();
+    if(q&&![r.customer,r.trackingNum,r.phone,r.destination,r.origin].join(' ').toLowerCase().includes(q))return false;
+    if(state.inFilterType&&r.type!==state.inFilterType)return false;
+    if(state.inFilterStatus&&r.status!==state.inFilterStatus)return false;
+    return true;
+  });
+
+  var groups=groupByDate(filtered);
+  groups.forEach(function(g){
+    var collapsed=state.collapsedDates['in_'+g.date];
+    var outC=g.rows.filter(function(r){return r.status==='OUT';}).length;
+    var paidC=g.rows.filter(function(r){return r.paid;}).length;
+    var grp=div('date-group');
+    // Header
+    var ghdr=div('date-group-hdr');
+    var dateStr=fmtDateStr(g.date);
+    ghdr.innerHTML='<span style="font-size:14px;">📅</span><span class="dg-date">'+dateStr+'</span>';
+    var stats=div('dg-stats');
+    stats.innerHTML='<span>'+g.rows.length+' records</span><span style="color:#00c875;">'+outC+' OUT</span><span style="color:#c9a84c;">'+paidC+' Paid</span>';
+    ghdr.appendChild(stats);
+    ghdr.innerHTML+='<span class="dg-toggle">'+(collapsed?'▶':'▼')+'</span>';
+    ghdr.addEventListener('click',function(){
+      if(state.collapsedDates['in_'+g.date])delete state.collapsedDates['in_'+g.date];
+      else state.collapsedDates['in_'+g.date]=true;
+      render();
+    });
+    grp.appendChild(ghdr);
+    if(!collapsed){
+      var gbody=div('date-group-body');
+      var tw=div('tbl-wrap');
+      var tbl=el('table');
+      tbl.innerHTML='<thead><tr><th>#</th><th>Tracking #</th><th>Customer</th><th>Phone</th><th>Type</th><th>Weight</th><th>Qty</th><th>Origin</th><th>Destination</th><th>Warehouse</th><th>Checked Out</th><th>Status</th><th>Date &amp; Time Out</th><th>Paid</th><th>Actions</th></tr></thead>';
+      var tbody2=el('tbody');
+      g.rows.forEach(function(r,i){
+        var tr=el('tr');var isOut=r.status==='OUT';
+        tr.appendChild(el('td',{className:'rn'},String(i+1)));
+        var t1=el('td');t1.innerHTML='<span class="trk">'+r.trackingNum+'</span>';tr.appendChild(t1);
+        var t2=el('td');t2.appendChild(inp(r.customer,function(v){r.customer=v;},'Name'));tr.appendChild(t2);
+        var t3=el('td');t3.appendChild(inp(r.phone,function(v){r.phone=v;},'Phone'));tr.appendChild(t3);
+        var t4=el('td');t4.appendChild(sel(r.type,TYPES,function(v){r.type=v;}));tr.appendChild(t4);
+        var t5=el('td');var wi=inp(r.weight,function(v){r.weight=v;},'kg');wi.style.width='55px';t5.appendChild(wi);tr.appendChild(t5);
+        var t6=el('td');var qi=inp(r.qty,function(v){r.qty=v;},'');qi.style.width='40px';t6.appendChild(qi);tr.appendChild(t6);
+        var t7=el('td');t7.appendChild(inp(r.origin,function(v){r.origin=v;},'Country'));tr.appendChild(t7);
+        var t8=el('td');t8.appendChild(inp(r.destination,function(v){r.destination=v;},'City'));tr.appendChild(t8);
+        var t9=el('td');t9.appendChild(inp(r.warehouse,function(v){r.warehouse=v;},'Terminal'));tr.appendChild(t9);
+        var t10=el('td',{className:'ck'});var ck=el('input',{type:'checkbox'});if(r.checkedOut)ck.checked=true;
+        ck.addEventListener('change',function(e){if(e.target.checked){r.checkedOut=true;r.status='OUT';r.outDateTime=nowStr();showToast('Status → OUT','ok');}else{r.checkedOut=false;r.status='Package In';r.outDateTime='';showToast('Reset to Package In','ok');}render();});
+        t10.appendChild(ck);tr.appendChild(t10);
+        var t11=el('td');t11.className=isOut?'cell-out':'cell-in';t11.innerHTML='<span style="padding:4px 8px;display:block;font-weight:700;font-size:11px;color:'+(isOut?'#137333':'#e65100')+';">'+r.status+'</span>';tr.appendChild(t11);
+        var t12=el('td');t12.innerHTML='<span class="dtc">'+(r.outDateTime||'—')+'</span>';tr.appendChild(t12);
+        var t13=el('td',{className:'ck'});var pc=el('input',{type:'checkbox'});if(r.paid)pc.checked=true;pc.style.accentColor='#c9a84c';pc.addEventListener('change',function(e){r.paid=e.target.checked;render();});t13.appendChild(pc);tr.appendChild(t13);
+        var t14=el('td',{className:'act'});var ai=div('act-inner');
+        ai.appendChild(btn('btn-blue','🧾 Inv',function(){state.docModal={docType:'invoice',row:r};render();}));
+        ai.appendChild(btn('btn-gray','🖨️ Rcp',function(){state.docModal={docType:'receipt',row:r};render();}));
+        ai.appendChild(btn('btn-red','🗑',function(){if(confirm('Delete?')){state.inRows=state.inRows.filter(function(x){return x.id!==r.id;});showToast('Deleted','err');render();}}));
+        t14.appendChild(ai);tr.appendChild(t14);
+        tbody2.appendChild(tr);
+      });
+      tbl.appendChild(tbody2);tw.appendChild(tbl);gbody.appendChild(tw);
+      var addRowBtn=el('button',{className:'add-row'},'＋ Add row for '+fmtDateStr(g.date));
+      addRowBtn.addEventListener('click',function(){state.inRows.unshift(mkIn({date:g.date}));render();});
+      gbody.appendChild(addRowBtn);
+      grp.appendChild(gbody);
+    }
+    c.appendChild(grp);
+  });
+  if(groups.length===0){var empty=div('card');empty.innerHTML='<div style="padding:32px;text-align:center;color:var(--gray);font-size:13px;">No records found.</div>';c.appendChild(empty);}
+  return c;
+}
+
+/* ══════════════════════════════════
+   OUTGOING — DATE GROUPED
+══════════════════════════════════ */
+function renderOutgoing(){
+  var c=div('content');
+  var topCard=div('card');
+  var hdr=div('card-hdr');hdr.innerHTML='<span class="card-title">📤 OUTGOING CARGO — SHIPPING RECORD</span>';
+  var btns=div('');btns.style.cssText='display:flex;gap:7px;flex-wrap:wrap;';
+  btns.appendChild(btn('btn-gold','+ Add Row',function(){state.outRows.unshift(mkOut());showToast('New row added','ok');render();}));
+  btns.appendChild(btn('btn-outline','📊 Export PDF',function(){state.rptModal={rows:state.outRows,period:'all',isOut:true};render();}));
+  hdr.appendChild(btns);topCard.appendChild(hdr);
+  var fb=div('filter-bar');
+  var si=el('input',{placeholder:'🔍 Search sender, receiver…',value:state.outSearch||''});si.style.width='220px';si.addEventListener('input',function(e){state.outSearch=e.target.value;render();});
+  var sp=el('select');['All Payments'].concat(PAYS).forEach(function(t){var o=el('option',{value:t==='All Payments'?'':t},t);if((state.outFilterPay||'')===(t==='All Payments'?'':t))o.selected=true;sp.appendChild(o);});sp.addEventListener('change',function(e){state.outFilterPay=e.target.value;render();});
+  fb.appendChild(si);fb.appendChild(sp);
+  if(state.outSearch||state.outFilterPay){fb.appendChild(btn('btn-gray','✕ Clear',function(){state.outSearch='';state.outFilterPay='';render();}));}
+  topCard.appendChild(fb);c.appendChild(topCard);
+
+  var filtered=state.outRows.filter(function(r){
+    var q=(state.outSearch||'').toLowerCase();
+    if(q&&![r.senderName,r.receiverName,r.senderPhone,r.receiverPhone,r.itemDesc].join(' ').toLowerCase().includes(q))return false;
+    if(state.outFilterPay&&r.paymentStatus!==state.outFilterPay)return false;
+    return true;
+  });
+
+  var groups=groupByDate(filtered);
+  groups.forEach(function(g){
+    var collapsed=state.collapsedDates['out_'+g.date];
+    var totalRev=g.rows.reduce(function(s,r){return s+(parseFloat(r.totalAmount)||0);},0);
+    var paidC=g.rows.filter(function(r){return r.paymentStatus==='Paid';}).length;
+    var balC=g.rows.filter(function(r){return r.paymentStatus==='Balance';}).length;
+    var grp=div('date-group');
+    var ghdr=div('date-group-hdr');
+    ghdr.innerHTML='<span style="font-size:14px;">📅</span><span class="dg-date">'+fmtDateStr(g.date)+'</span>';
+    var stats=div('dg-stats');
+    stats.innerHTML='<span>'+g.rows.length+' shipments</span><span style="color:#c9a84c;">$'+totalRev+'</span><span style="color:#00c875;">'+paidC+' Paid</span><span style="color:#ff4444;">'+balC+' Balance</span>';
+    ghdr.appendChild(stats);
+    ghdr.innerHTML+='<span class="dg-toggle">'+(collapsed?'▶':'▼')+'</span>';
+    ghdr.addEventListener('click',function(){if(state.collapsedDates['out_'+g.date])delete state.collapsedDates['out_'+g.date];else state.collapsedDates['out_'+g.date]=true;render();});
+    grp.appendChild(ghdr);
+    if(!collapsed){
+      var gbody=div('date-group-body');
+      var tw=div('tbl-wrap');
+      var tbl=el('table');
+      tbl.innerHTML='<thead><tr><th>#</th><th>Sender Name</th><th>Sender Phone</th><th>Receiver Name</th><th>Receiver Phone</th><th>Item Description</th><th>Weight (kg)</th><th>Rate/kg ($)</th><th>Total ($)</th><th>Payment</th><th>Actions</th></tr></thead>';
+      var tbody2=el('tbody');
+      g.rows.forEach(function(r,i){
+        var tr=el('tr');
+        tr.appendChild(el('td',{className:'rn'},String(i+1)));
+        var ts=el('td');ts.appendChild(inp(r.senderName,function(v){r.senderName=v;},'Sender'));tr.appendChild(ts);
+        var tsp=el('td');tsp.appendChild(inp(r.senderPhone,function(v){r.senderPhone=v;},'Phone'));tr.appendChild(tsp);
+        var trn=el('td');trn.appendChild(inp(r.receiverName,function(v){r.receiverName=v;},'Receiver'));tr.appendChild(trn);
+        var trp=el('td');trp.appendChild(inp(r.receiverPhone,function(v){r.receiverPhone=v;},'Phone'));tr.appendChild(trp);
+        var tid=el('td');var ii=inp(r.itemDesc,function(v){r.itemDesc=v;},'Item desc');ii.style.minWidth='130px';tid.appendChild(ii);tr.appendChild(tid);
+        var tw2=el('td');var wi=inp(r.weight,function(v){r.weight=v;if(v&&r.ratePerKg){r.totalAmount=String(Math.round(parseFloat(v)*parseFloat(r.ratePerKg)));}render();},'kg','number');wi.style.width='55px';tw2.appendChild(wi);tr.appendChild(tw2);
+        var tr2=el('td');var ri=inp(r.ratePerKg,function(v){r.ratePerKg=v;if(v&&r.weight){r.totalAmount=String(Math.round(parseFloat(r.weight)*parseFloat(v)));}render();},'$/kg','number');ri.style.width='60px';tr2.appendChild(ri);tr.appendChild(tr2);
+        var tt=el('td');var ti=inp(r.totalAmount,function(v){r.totalAmount=v;},'$0','number');ti.style.cssText='width:70px;font-weight:700;color:#137333;';tt.appendChild(ti);tr.appendChild(tt);
+        var tp=el('td');var ps=sel(r.paymentStatus,PAYS,function(v){r.paymentStatus=v;render();});ps.style.fontWeight='700';ps.style.color=r.paymentStatus==='Paid'?'#137333':r.paymentStatus==='Balance'?'#c5221f':'#e65100';tp.appendChild(ps);tr.appendChild(tp);
+        var ta=el('td',{className:'act'});var ai=div('act-inner');
+        ai.appendChild(btn('btn-gray','🖨️ Rcp',function(){state.docModal={docType:'out-receipt',row:r};render();}));
+        ai.appendChild(btn('btn-red','🗑',function(){if(confirm('Delete?')){state.outRows=state.outRows.filter(function(x){return x.id!==r.id;});showToast('Deleted','err');render();}}));
+        ta.appendChild(ai);tr.appendChild(ta);
+        tbody2.appendChild(tr);
+      });
+      tbl.appendChild(tbody2);tw.appendChild(tbl);gbody.appendChild(tw);
+      // Day total bar
+      var dayTotal=div('');dayTotal.style.cssText='padding:8px 14px;background:#f4f6fa;border-top:1px solid #e0e0e0;display:flex;align-items:center;gap:16px;font-size:11px;';
+      dayTotal.innerHTML='<strong style="color:#0a1628;">Day Total: <span style="color:#c9a84c;font-size:14px;">$'+totalRev+'</span></strong><span style="color:#137333;">✅ Paid: $'+g.rows.filter(function(r){return r.paymentStatus==='Paid';}).reduce(function(s,r){return s+(parseFloat(r.totalAmount)||0);},0)+'</span><span style="color:#c5221f;">⏳ Balance: $'+g.rows.filter(function(r){return r.paymentStatus==='Balance';}).reduce(function(s,r){return s+(parseFloat(r.totalAmount)||0);},0)+'</span>';
+      gbody.appendChild(dayTotal);
+      var addRowBtn=el('button',{className:'add-row'},'＋ Add row for '+fmtDateStr(g.date));
+      addRowBtn.addEventListener('click',function(){state.outRows.unshift(mkOut({date:g.date}));render();});
+      gbody.appendChild(addRowBtn);
+      grp.appendChild(gbody);
+    }
+    c.appendChild(grp);
+  });
+  if(groups.length===0){var empty=div('card');empty.innerHTML='<div style="padding:32px;text-align:center;color:var(--gray);font-size:13px;">No records found.</div>';c.appendChild(empty);}
+  return c;
+}
+
+/* ══════════════════════════════════
+   TRACK
+══════════════════════════════════ */
+function renderTrack(){
+  var c=div('content');
+  var card=div('card');card.innerHTML='<div class="card-hdr"><span class="card-title">🔍 Cargo Tracking</span></div>';
+  var body=div('');body.style.padding='16px';
+  var row=div('');row.style.cssText='display:flex;gap:8px;max-width:460px;margin-bottom:12px;';
+  var si=el('input',{placeholder:'Enter tracking number…',value:state.trackInput||''});
+  si.style.cssText='flex:1;padding:8px 11px;border:1px solid var(--border);border-radius:5px;font-size:12px;outline:none;';
+  si.addEventListener('input',function(e){state.trackInput=e.target.value;});
+  si.addEventListener('keydown',function(e){if(e.key==='Enter')doT();});
+  function doT(){var f=state.inRows.find(function(r){return r.trackingNum.toLowerCase()===(state.trackInput||'').trim().toLowerCase();});state.trackResult=f||'nf';render();}
+  row.appendChild(si);row.appendChild(btn('btn-gold','Search',doT));body.appendChild(row);
+  if(state.trackResult==='nf'){var nf=div('');nf.innerHTML='<p style="color:var(--red);font-size:12px;">❌ Not found.</p>';body.appendChild(nf);}
+  else if(state.trackResult&&state.trackResult!=='nf'){
+    var r=state.trackResult;
+    var res=div('');res.style.cssText='border:1px solid var(--border);border-radius:9px;overflow:hidden;';
+    var rh=div('');rh.style.cssText='background:#0a1628;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px;';
+    rh.innerHTML='<span style="font-weight:700;color:#c9a84c;font-size:14px;">'+r.trackingNum+'</span>';
+    var rhR=div('');rhR.style.cssText='display:flex;gap:6px;align-items:center;';
+    rhR.appendChild(sbadge(r.status));
+    rhR.appendChild(btn('btn-blue','🧾 Invoice',function(){state.docModal={docType:'invoice',row:r};render();}));
+    rhR.appendChild(btn('btn-gray','🖨️ Receipt',function(){state.docModal={docType:'receipt',row:r};render();}));
+    rh.appendChild(rhR);res.appendChild(rh);
+    var grid=div('');grid.style.cssText='padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;';
+    [['Customer',r.customer],['Phone',r.phone],['Type',r.type],['Weight',r.weight+'kg'],['Origin',r.origin||'—'],['Destination',r.destination],['Date Out',r.outDateTime||'Not yet'],['Warehouse',r.warehouse||'—'],['Paid',r.paid?'✓ Paid':'✗ Unpaid']].forEach(function(x){var item=div('');item.innerHTML='<div style="font-size:9px;color:var(--gray);text-transform:uppercase;letter-spacing:.7px;font-weight:700;">'+x[0]+'</div><strong style="font-size:12px;">'+x[1]+'</strong>';grid.appendChild(item);});
+    res.appendChild(grid);body.appendChild(res);
+  }
+  card.appendChild(body);c.appendChild(card);return c;
+}
+
+/* ══════════════════════════════════
+   REPORTS
+══════════════════════════════════ */
+function renderReports(){
+  var c=div('content');
+  var totalRev=state.outRows.reduce(function(s,r){return s+(parseFloat(r.totalAmount)||0);},0);
+  var row=div('');row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;';
+  function rCard(title,rows,isOut){
+    var card=div('card');card.innerHTML='<div class="card-hdr"><span class="card-title">'+title+'</span></div>';
+    var body=div('');body.style.cssText='padding:11px;display:flex;flex-direction:column;gap:7px;';
+    [['Daily Report','daily'],['Weekly Report','weekly'],['Monthly Report','monthly'],['Full Report','all']].forEach(function(p){
+      var row2=div('');row2.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--light);border-radius:7px;border:1px solid var(--border);';
+      var info=div('');info.innerHTML='<div style="font-weight:700;font-size:13px;color:var(--navy);">'+p[0]+'</div><div style="font-size:11px;color:var(--gray);margin-top:1px;">'+rows.length+' records'+(isOut?' · $'+totalRev:'')+'</div>';
+      var dlBtn=btn('btn-gold','💾 Download PDF',function(){printDoc(reportHTML(rows,p[1],isOut));});
+      row2.appendChild(info);row2.appendChild(dlBtn);body.appendChild(row2);
+    });
+    card.appendChild(body);return card;
+  }
+  row.appendChild(rCard('📥 Incoming Reports',state.inRows,false));
+  row.appendChild(rCard('📤 Outgoing Reports',state.outRows,true));
+  c.appendChild(row);return c;
+}
+
+/* ══════════════════════════════════
+   CUSTOMERS
+══════════════════════════════════ */
+function renderCustomers(){
+  var c=div('content');
+  var card=div('card');
+  var hdr=div('card-hdr');hdr.innerHTML='<span class="card-title">👥 Customer Database</span>';
+  var si=el('input',{placeholder:'Search…',value:state.custSearch||''});si.style.cssText='padding:6px 10px;border:1px solid var(--border);border-radius:5px;font-size:12px;width:160px;outline:none;';si.addEventListener('input',function(e){state.custSearch=e.target.value;render();});
+  hdr.appendChild(si);hdr.appendChild(btn('btn-gold','+ Add',function(){state.qModal='customer';render();}));
+  card.appendChild(hdr);
+  var fil=state.customers.filter(function(cu){var q=(state.custSearch||'').toLowerCase();return !q||cu.name.toLowerCase().includes(q)||cu.phone.includes(q);});
+  var tw=div('tbl-wrap');var tbl=el('table');tbl.innerHTML='<thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Email</th><th>Shipments</th><th>Actions</th></tr></thead>';
+  var tb=el('tbody');
+  fil.forEach(function(cu,i){
+    var cargos=state.inRows.filter(function(r){return r.customer===cu.name;});
+    var isExp=state.custExp===cu.id;
+    var tr=el('tr');tr.style.cursor='pointer';
+    tr.innerHTML='<td class="rn">'+(i+1)+'</td><td style="padding:9px 10px;"><strong>'+cu.name+'</strong> <span style="font-size:10px;color:#c9a84c;">'+(isExp?'▲':'▼')+'</span></td><td style="padding:9px 10px;">'+cu.phone+'</td><td style="padding:9px 10px;font-size:11px;">'+(cu.email||'—')+'</td><td style="padding:9px 10px;"><span style="background:rgba(201,168,76,.12);color:#c9a84c;padding:2px 9px;border-radius:9px;font-size:11px;font-weight:700;">'+cargos.length+'</span></td>';
+    var atd=el('td');atd.style.padding='9px 10px';atd.appendChild(btn('btn-red','🗑',function(e){e.stopPropagation();if(confirm('Delete?')){state.customers=state.customers.filter(function(x){return x.id!==cu.id;});showToast('Deleted','err');render();}}));tr.appendChild(atd);
+    tr.addEventListener('click',function(){state.custExp=isExp?null:cu.id;render();});tb.appendChild(tr);
+    if(isExp){var etr=el('tr');var etd=el('td',{colspan:'6'});etd.style.cssText='background:rgba(10,22,40,.02);padding:0;';var eb=div('');eb.style.padding='10px 14px';eb.innerHTML='<div style="font-weight:800;font-size:11px;color:var(--navy);margin-bottom:8px;text-transform:uppercase;">📦 Cargo History — '+cu.name+'</div>';if(cargos.length===0){eb.innerHTML+='<p style="font-size:12px;color:var(--gray);">No cargo records.</p>';}else{var st=el('table');st.style.width='100%';st.innerHTML='<thead><tr><th>Tracking</th><th>Type</th><th>Weight</th><th>Route</th><th>Status</th><th>Paid</th><th>Docs</th></tr></thead>';var stb=el('tbody');cargos.forEach(function(cg){var ctr=el('tr');ctr.innerHTML='<td style="padding:6px 8px;font-weight:700;color:#c9a84c;">'+cg.trackingNum+'</td><td style="padding:6px 8px;">'+cg.type+'</td><td style="padding:6px 8px;">'+cg.weight+'kg</td><td style="padding:6px 8px;font-size:11px;">'+(cg.origin||'—')+' → '+cg.destination+'</td><td style="padding:6px 8px;"></td><td style="padding:6px 8px;font-weight:700;color:'+(cg.paid?'var(--green)':'var(--red)')+';">'+(cg.paid?'✓':'✗')+'</td><td style="padding:6px 8px;"></td>';ctr.querySelector('td:nth-child(5)').appendChild(sbadge(cg.status));var dtd=ctr.querySelector('td:last-child');var ai=div('act-inner');ai.appendChild(btn('btn-blue','🧾',function(){state.docModal={docType:'invoice',row:cg};render();}));ai.appendChild(btn('btn-gray','🖨️',function(){state.docModal={docType:'receipt',row:cg};render();}));dtd.appendChild(ai);stb.appendChild(ctr);});st.appendChild(stb);eb.appendChild(st);}etd.appendChild(eb);etr.appendChild(etd);tb.appendChild(etr);}
+  });
+  tbl.appendChild(tb);tw.appendChild(tbl);card.appendChild(tw);c.appendChild(card);return c;
+}
+
+/* ══════════════════════════════════
+   EMPLOYEES + LOGS
+══════════════════════════════════ */
+function renderEmployees(){
+  var c=div('content');var card=div('card');
+  var hdr=div('card-hdr');hdr.innerHTML='<span class="card-title">👤 Employees</span>';hdr.appendChild(btn('btn-gold','+ Add',function(){state.qModal='employee';render();}));card.appendChild(hdr);
+  var tw=div('tbl-wrap');var tbl=el('table');tbl.innerHTML='<thead><tr><th>#</th><th>Name</th><th>Username</th><th>Role</th><th>Action</th></tr></thead>';
+  var tb=el('tbody');
+  state.employees.forEach(function(emp,i){var tr=el('tr');tr.innerHTML='<td class="rn">'+(i+1)+'</td><td style="padding:9px 10px;"><strong>'+emp.name+'</strong></td><td style="padding:9px 10px;font-family:monospace;">'+emp.username+'</td><td style="padding:9px 10px;"><span style="background:'+(emp.role==='Admin'?'rgba(201,168,76,.14)':'rgba(59,130,246,.1)')+';color:'+(emp.role==='Admin'?'#c9a84c':'#1967d2')+';padding:2px 9px;border-radius:9px;font-size:11px;font-weight:700;">'+emp.role+'</span></td>';var atd=el('td');atd.style.padding='9px 10px';atd.appendChild(btn('btn-red','🗑 Delete',function(){if(emp.id===1){showToast('Cannot delete default admin','err');return;}if(confirm('Delete?')){state.employees=state.employees.filter(function(x){return x.id!==emp.id;});showToast('Deleted','err');render();}}));tr.appendChild(atd);tb.appendChild(tr);});
+  tbl.appendChild(tb);tw.appendChild(tbl);card.appendChild(tw);c.appendChild(card);return c;
+}
+function renderLogs(){
+  var c=div('content');var card=div('card');card.innerHTML='<div class="card-hdr"><span class="card-title">📋 Activity Logs</span></div>';
+  var logs=[{t:'2025-08-05 09:12',u:'admin',a:'Full outgoing PDF generated'},{t:'2025-08-04 14:32',u:'admin',a:'GT-2025-003 checked OUT — DateTime recorded'},{t:'2025-08-04 12:11',u:'staff1',a:'GT-2025-001 status updated to OUT'},{t:'2025-08-03 17:00',u:'staff1',a:'Invoice downloaded — GT-2025-002'},{t:'2025-08-02 08:55',u:'admin',a:'Employee account created: staff1'}];
+  var tw=div('tbl-wrap');var tbl=el('table');tbl.innerHTML='<thead><tr><th>Timestamp</th><th>User</th><th>Activity</th></tr></thead>';
+  var tb=el('tbody');logs.forEach(function(l){var tr=el('tr');tr.innerHTML='<td style="padding:9px 10px;font-family:monospace;font-size:11px;color:var(--gray);">'+l.t+'</td><td style="padding:9px 10px;"><span style="background:rgba(201,168,76,.12);color:#c9a84c;padding:2px 9px;border-radius:9px;font-size:11px;font-weight:700;">'+l.u+'</span></td><td style="padding:9px 10px;">'+l.a+'</td>';tb.appendChild(tr);});
+  tbl.appendChild(tb);tw.appendChild(tbl);card.appendChild(tw);c.appendChild(card);return c;
+}
+
+/* ══════════════════════════════════
+   MODALS
+══════════════════════════════════ */
+function renderDocModal(){
+  var dm=state.docModal;if(!dm)return null;
+  var html=dm.docType==='invoice'?invoiceHTML(dm.row):dm.docType==='out-receipt'?outReceiptHTML(dm.row):inReceiptHTML(dm.row);
+  var label=dm.docType==='invoice'?'🧾 Invoice':dm.docType==='out-receipt'?'🖨️ Outgoing Receipt':'🖨️ Cargo Receipt';
+  var ov=div('overlay');
+  var wrap=div('doc-wrap');
+  var bar=div('doc-bar');
+  var h2=el('h2',{},label);h2.style.cssText='font-size:15px;font-weight:800;color:var(--navy);';
+  var btns=div('');btns.style.cssText='display:flex;gap:7px;flex-wrap:wrap;';
+  btns.appendChild(btn('btn-gold','💾 Download / Print PDF',function(){printDoc(html);}));
+  btns.appendChild(btn('btn-gray','✕ Close',function(){state.docModal=null;render();}));
+  bar.appendChild(h2);bar.appendChild(btns);wrap.appendChild(bar);
+  var inner=div('doc-inner');inner.innerHTML=html;
+  wrap.appendChild(inner);ov.appendChild(wrap);
+  ov.addEventListener('click',function(e){if(e.target===ov){state.docModal=null;render();}});
+  return ov;
+}
+function renderRptModal(){
+  var rm=state.rptModal;if(!rm)return null;
+  var html=reportHTML(rm.rows,rm.period,rm.isOut);
+  var ov=div('overlay');
+  var wrap=div('doc-wrap');wrap.style.width='920px';
+  var bar=div('doc-bar');
+  var h2=el('h2',{},(rm.isOut?'Outgoing':'Incoming')+' Report');h2.style.cssText='font-size:15px;font-weight:800;color:var(--navy);';
+  var btns=div('');btns.style.cssText='display:flex;gap:7px;';
+  btns.appendChild(btn('btn-gold','💾 Download PDF',function(){printDoc(html);}));
+  btns.appendChild(btn('btn-gray','✕ Close',function(){state.rptModal=null;render();}));
+  bar.appendChild(h2);bar.appendChild(btns);wrap.appendChild(bar);
+  var inner=div('doc-inner');inner.innerHTML=html;
+  wrap.appendChild(inner);ov.appendChild(wrap);
+  ov.addEventListener('click',function(e){if(e.target===ov){state.rptModal=null;render();}});
+  return ov;
+}
+function renderQModal(){
+  var type=state.qModal;if(!type)return null;
+  var formData={role:'Staff'};
+  var ov=div('overlay');var modal=div('modal');
+  var hdr=div('modal-hdr');hdr.innerHTML='<h2>'+(type==='customer'?'➕ Add Customer':'➕ Create Employee')+'</h2>';
+  var x=el('button',{className:'modal-x'},'✕');x.addEventListener('click',function(){state.qModal=null;render();});hdr.appendChild(x);modal.appendChild(hdr);
+  var body=div('modal-body');var fg2=div('form-grid');
+  function field(lbl,key,t2){var fg=div('fg');var lbl2=el('label',{},lbl);var i=el('input',{type:t2||'text',placeholder:lbl});i.addEventListener('input',function(e){formData[key]=e.target.value;});fg.appendChild(lbl2);fg.appendChild(i);fg2.appendChild(fg);}
+  if(type==='customer'){field('Full Name','name');field('Phone','phone');field('Email','email');field('Address','address');}
+  else{field('Full Name','name');field('Email','email');field('Username','username');field('Password','password','password');var rfg=div('fg');rfg.innerHTML='<label>Role</label>';var rs=el('select');['Staff','Admin'].forEach(function(o){rs.appendChild(el('option',{value:o},o));});rs.addEventListener('change',function(e){formData.role=e.target.value;});rfg.appendChild(rs);fg2.appendChild(rfg);}
+  body.appendChild(fg2);modal.appendChild(body);
+  var foot=div('modal-foot');
+  foot.appendChild(btn('btn-gray','Cancel',function(){state.qModal=null;render();}));
+  foot.appendChild(btn('btn-gold','✅ Save',function(){if(!formData.name){alert('Name required.');return;}formData.id=uid();if(type==='customer'){state.customers.unshift(formData);showToast('Customer added','ok');}else{state.employees.unshift(formData);showToast('Employee created','ok');}state.qModal=null;render();}));
+  modal.appendChild(foot);ov.appendChild(modal);
+  ov.addEventListener('click',function(e){if(e.target===ov){state.qModal=null;render();}});
+  return ov;
+}
+
+/* ══════════════════════════════════
+   MAIN RENDER
+══════════════════════════════════ */
+function render(){
+  var root=document.getElementById('app');root.innerHTML='';
+  if(state.page==='login'){root.appendChild(renderLogin());return;}
+  var app=div('app');
+  app.appendChild(renderSidebar());
+  var main=div('main');
+  main.appendChild(renderTopbar());
+  var pages={overview:renderOverview,incoming:renderIncoming,outgoing:renderOutgoing,track:renderTrack,reports:renderReports,customers:renderCustomers,employees:renderEmployees,logs:renderLogs};
+  var fn=pages[state.nav];if(fn)main.appendChild(fn());
+  app.appendChild(main);root.appendChild(app);
+  var dm=renderDocModal();if(dm)root.appendChild(dm);
+  var rm=renderRptModal();if(rm)root.appendChild(rm);
+  var qm=renderQModal();if(qm)root.appendChild(qm);
+  if(state.toast){var t=div('toast '+(state.toast.type||''));t.textContent=state.toast.msg;root.appendChild(t);}
+}
+render();
+</script>
+</body>
+</html>
